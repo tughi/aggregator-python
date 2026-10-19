@@ -3,8 +3,7 @@ import logging
 import click
 from flask import Blueprint
 
-from aggregator import content
-from aggregator import engine
+from aggregator import content, engine
 from aggregator.models import db
 
 logger = logging.getLogger(__name__)
