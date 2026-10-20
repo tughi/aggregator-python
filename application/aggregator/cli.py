@@ -1,9 +1,8 @@
 import logging
 
-import click
 from flask import Blueprint
 
-from aggregator import content, engine
+from aggregator import engine
 from aggregator.models import db
 
 logger = logging.getLogger(__name__)
@@ -16,12 +15,6 @@ blueprint = Blueprint("cli", __name__, cli_group=None)
 def create_database():
     logger.debug("Creating database")
     db.create_all()
-
-
-@blueprint.cli.command("restore")
-@click.argument("file", type=click.File("r"))
-def restore(file):
-    content.restore(file)
 
 
 @blueprint.cli.command("update-feeds")
