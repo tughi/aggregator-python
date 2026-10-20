@@ -53,7 +53,53 @@ $shadow-size: 1rem;
                }
             }
 
-            > .header {
+            > .similar {
+               padding: 2rem 1rem;
+               display: flex;
+               align-items: center;
+               gap: 1rem;
+
+               &:last-child {
+                  border-bottom: 1px solid var(--secondary-color-5);
+               }
+
+               &:not(.unread) {
+                  opacity: .5;
+               }
+
+               > .header {
+                  flex-grow: 1;
+                  min-width: 0;
+                  font-size: .875rem;
+                  line-height: 1.25;
+
+                  > h2 {
+                     margin: .25rem 0;
+                     font-size: 1rem;
+                  }
+               }
+
+               > button.state {
+                  flex-shrink: 0;
+                  width: 1.5rem;
+                  height: 1.5rem;
+                  padding: 0;
+                  border: none;
+                  cursor: pointer;
+                  background-color: var(--secondary-color-5);
+                  mask: url('../icons/action/entry_new.svg') center / 1.5rem no-repeat;
+
+                  &.done {
+                     mask-image: url('../icons/action/entry_done.svg');
+                  }
+
+                  &.pinned {
+                     mask-image: url('../icons/action/entry_pinned.svg');
+                  }
+               }
+            }
+
+            .header {
                > .source {
                   display: flex;
                   align-items: center;

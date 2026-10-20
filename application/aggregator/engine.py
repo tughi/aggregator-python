@@ -8,12 +8,12 @@ from urllib.parse import urlparse
 import feedparser
 import opml
 import requests
+from sqlalchemy import or_
 
-from aggregator.models import Entry, Feed, db
+from aggregator.models import Entry, EntrySimilarity, EntrySimilarityQueue, Feed, db
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
-
 
 NOT_A_WEB_URL_MESSAGE = "The feed URL must be an http or https URL."
 
@@ -41,6 +41,11 @@ def delete_feed(feed_id: int):
 
     logger.info(f"Deleting feed: {feed.url}")
 
+    feed_entry_ids = db.session.query(Entry.id).filter(Entry.feed_id == feed_id)
+    db.session.query(EntrySimilarityQueue).filter(EntrySimilarityQueue.entry_id.in_(feed_entry_ids)).delete(synchronize_session=False)
+    db.session.query(EntrySimilarity).filter(or_(EntrySimilarity.entry_id.in_(feed_entry_ids), EntrySimilarity.similar_entry_id.in_(feed_entry_ids))).delete(
+        synchronize_session=False
+    )
     db.session.query(Entry).filter(Entry.feed_id == feed_id).delete()
     db.session.delete(feed)
     db.session.commit()
@@ -152,7 +157,7 @@ def update_feed(feed: Feed, forced: bool = False, allow_site_change: bool = Fals
     }
 
 
-def _save_entries(feed: Feed, feed_data, update_time: datetime):
+def _save_entries(feed: Feed, feed_data, update_time: datetime) -> tuple[int, int]:
     entries_total = len(feed_data.entries)
     entries_created = 0
     entries_updated = 0
@@ -162,9 +167,9 @@ def _save_entries(feed: Feed, feed_data, update_time: datetime):
         entry_uid = entry_data.get("id") or entry_link
 
         entry = db.session.query(Entry).filter(Entry.feed_id == feed.id, Entry.uid == entry_uid).one_or_none()
+        entry_created = entry is None
         if entry is None:
             entry = Entry(feed_id=feed.id, uid=entry_uid, insert_time=update_time, update_time=update_time)
-            entries_created += 1
         else:
             entry.update_time = update_time
             entries_updated += 1
@@ -178,6 +183,10 @@ def _save_entries(feed: Feed, feed_data, update_time: datetime):
         entry.publish_time = _as_datetime(entry_data.get("published_parsed") or entry_data.get("updated_parsed")) or entry.publish_time or update_time
 
         db.session.add(entry)
+        db.session.flush()
+        if entry_created:
+            db.session.add(EntrySimilarityQueue(entry_id=entry.id))
+            entries_created += 1
         db.session.commit()
 
     logger.info(f"From {entries_total} entries, {entries_updated} were updated and {entries_created} new were created")

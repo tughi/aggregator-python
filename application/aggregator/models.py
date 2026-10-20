@@ -109,4 +109,19 @@ class Entry(BaseModel):
         return sanitized_content
 
 
+class EntrySimilarity(BaseModel):
+    __tablename__ = "entry_similarities"
+
+    entry_id: Mapped[int] = mapped_column(ForeignKey(Entry.id, ondelete="CASCADE"), primary_key=True)
+    similar_entry_id: Mapped[int] = mapped_column(ForeignKey(Entry.id, ondelete="CASCADE"), primary_key=True, index=True)
+    score: Mapped[float] = mapped_column()
+
+
+class EntrySimilarityQueue(BaseModel):
+    __tablename__ = "entry_similarities_queue"
+
+    entry_id: Mapped[int] = mapped_column(ForeignKey(Entry.id, ondelete="CASCADE"), primary_key=True)
+    ready_time: Mapped[datetime] = mapped_column(default=epoch_datetime)
+
+
 db = SQLAlchemy(model_class=BaseModel)

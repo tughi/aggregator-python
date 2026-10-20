@@ -1,11 +1,15 @@
 import logging
+from datetime import UTC, datetime, timedelta
+from typing import cast
 
 import click
 from flask import Blueprint
-from sqlalchemy import create_mock_engine
+from sqlalchemy import CursorResult, create_mock_engine, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from aggregator import engine
-from aggregator.models import db
+from aggregator import engine, similarity
+from aggregator.models import Entry, EntrySimilarityQueue, db
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -34,6 +38,33 @@ def create_database(sql: bool):
 def update_feeds():
     logger.debug("Updating feeds")
     engine.update_feeds()
+
+
+@blueprint.cli.command("process-entry-similarities")
+@click.option("--enqueue-days", default=0, show_default=True, help="Queue the entries published in the last DAYS days first.")
+def process_entry_similarities(enqueue_days: int) -> None:
+    if enqueue_days > 0:
+        match db.engine.dialect.name:
+            case "postgresql":
+                insert = postgresql_insert
+            case "sqlite":
+                insert = sqlite_insert
+            case _:
+                raise RuntimeError("Unsupported database dialect")
+
+        statement = (
+            insert(EntrySimilarityQueue)
+            .from_select(["entry_id"], select(Entry.id).where(Entry.publish_time >= datetime.now(tz=UTC) - timedelta(days=enqueue_days)))
+            .on_conflict_do_nothing()
+        )
+
+        result = cast(CursorResult, db.session.execute(statement))
+        db.session.commit()
+
+        logger.info(f"Queued {result.rowcount} entries")
+
+    logger.debug("Processing entry similarities")
+    similarity.process_queue()
 
 
 @blueprint.cli.command("update-favicons")
