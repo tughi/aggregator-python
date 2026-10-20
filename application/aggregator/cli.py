@@ -14,6 +14,7 @@ blueprint = Blueprint("cli", __name__, cli_group=None)
 
 @blueprint.cli.command("create-database")
 def create_database():
+    logger.debug("Creating database")
     db.create_all()
 
 
@@ -25,11 +26,11 @@ def restore(file):
 
 @blueprint.cli.command("update-feeds")
 def update_feeds():
-    logger.info("Updating feeds")
+    logger.debug("Updating feeds")
     engine.update_feeds()
 
 
 @blueprint.cli.command("update-favicons")
 def update_favicons():
-    logger.info("Updating favicons")
+    logger.debug("Updating favicons")
     engine.update_favicons()
