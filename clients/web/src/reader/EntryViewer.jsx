@@ -184,6 +184,12 @@ const onLinkClick = event => {
    }
 }
 
+const FeedIcon = ({ feed }) => feed.faviconUrl ? (
+   <span className="favicon" style={{ backgroundImage: `url(${feed.faviconUrl})` }} />
+) : (
+   <span className={`favicon rss-icon-${feed.id % 10/*sass:length($colors)*/ + 1}`} />
+)
+
 const Entry = ({ className, entry, feed }) => {
    const contentRef = useRef(null)
    const onContentRef = useCallback(node => {
@@ -201,6 +207,7 @@ const Entry = ({ className, entry, feed }) => {
             <div ref={onContentRef} className="content">
                <div className="header">
                   <div className="source">
+                     <FeedIcon feed={feed} />
                      <span className="feed">{feed.userTitle || feed.title}</span>
                      {entry.author && (
                         <span className="author">{entry.author.name}</span>
